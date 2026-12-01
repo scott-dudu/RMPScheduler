@@ -1,0 +1,84 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Schedule Creator with RMP</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            text-align: center;
+        }
+
+        nav {
+            background-color: #5e77a3;
+            padding: 20px;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin: 15px;
+        }
+
+        main {
+            background-color: white;
+            padding: 40px;
+            margin: 60px auto;
+            max-width: 600px;
+            border-radius: 10px;
+        }
+
+        h1 {
+            color: #253858;
+        }
+
+        input {
+            padding: 10px;
+            border: 1px solid gray;
+            border-radius: 5px;
+        }
+
+        button {
+            padding: 10px 20px;
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #1d4ed8;
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav>
+        <a href="{{ url_for('home') }}">Home</a>
+    </nav>
+
+    <main>
+        <h1>Welcome!</h1>
+
+        <p>This website creates schedules for you based on Rate My Professor reviews.</p>
+
+        <h2>Choose a semester</h2>
+
+        <form action="{{ url_for('scheduler') }}" method="POST">
+            <select name="semester">
+                <option value="Winter 2026">Winter 2026</option>
+                <option value="Spring 2027">Spring 2027</option>
+            </select>
+
+            <button type="submit">Submit</button>
+        </form>
+    </main>
+
+</body>
+</html>

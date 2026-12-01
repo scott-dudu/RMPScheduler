@@ -1,0 +1,477 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schedule Creator</title>
+
+    <style>
+
+        #tag-input, #max-schedules {
+            appearance: none;
+            -webkit-appearance: none;
+
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E");
+
+            background-repeat: no-repeat;
+            background-position: right 15px center;
+            background-size: 16px;
+            padding-right: 40px;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            color: #253858;
+        }
+
+        nav {
+            background-color: #5e77a3;
+            padding: 20px;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 25px;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        .semester {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+            gap: 20px;
+            align-items: start;
+        }
+
+        .panel {
+            background-color: white;
+            padding: 25px;
+            border-radius: 10px;
+            border: 1px solid #ddd;
+            min-width: 0;
+            box-sizing: border-box;
+        }
+
+
+        .panel h2 {
+            margin-top: 0;
+        }
+
+        .class-row {
+            display: flex;
+            gap: 15px;
+            align-items: end;
+            padding: 15px;
+            margin-bottom: 12px;
+            background-color: #f4f6f9;
+            border-radius: 8px;
+        }
+
+        .field {
+            flex: 1;
+            min-width: 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        input, select {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 15px;
+        }
+
+        button {
+            padding: 12px 20px;
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background-color: #1d4ed8;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .remove-btn {
+            background-color: #dc3545;
+        }
+
+        .remove-btn:hover {
+            background-color: #b02a37;
+        }
+
+        .add-btn {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .preference-section {
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+            align-items: center;
+        }
+
+        .input-group input,
+        .input-group select {
+            flex: 1;
+            min-width: 0;
+            width: 100%;
+        }
+
+        .input-group button {
+            flex-shrink: 0;
+        }
+
+        .item-list {
+            margin-top: 10px;
+        }
+
+        .item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            background-color: #f4f6f9;
+            padding: 8px 12px;
+            border-radius: 5px;
+            margin-bottom: 6px;
+            overflow-wrap: anywhere;
+        }
+
+        .item button {
+            padding: 5px 10px;
+            background-color: #dc3545;
+        }
+
+        .submit-container {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .submit-btn {
+            padding: 15px 70px;
+            font-size: 18px;
+        }
+
+        @media (max-width: 700px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .class-row {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav>
+        <a href="{{ url_for('home') }}">Home</a>
+    </nav>
+
+    <main>
+        <h1>Schedule Creator</h1>
+
+        <p class="semester">
+            Selected Semester: {{ semester }}
+        </p>
+
+        <form action="{{ url_for('generate_schedule') }}"
+              method="POST">
+
+            <input type="hidden"
+                   name="semester"
+                   value="{{ semester }}">
+
+            <div class="container">
+
+                <!-- LEFT SIDE: CLASSES -->
+                <section class="panel">
+                    <h2>Classes</h2>
+
+                    <p id="class-count">1 / 8 Classes</p>
+
+                    <div id="classes-container">
+
+                        <div class="class-row">
+                            <div class="field">
+                                <label>Subject</label>
+                                <input type="text"
+                                       name="subject"
+                                       placeholder="e.g. CS"
+                                       required>
+                            </div>
+
+                            <div class="field">
+                                <label>Class Number</label>
+                                <input type="text"
+                                       name="class_number"
+                                       placeholder="e.g. 46A"
+                                       required>
+                            </div>
+
+                            <button type="button"
+                                    class="remove-btn"
+                                    onclick="removeClass(this)">
+                                Delete
+                            </button>
+                        </div>
+
+                    </div>
+
+                    <button type="button"
+                            id="add-class-btn"
+                            class="add-btn"
+                            onclick="addClass()">
+                        + Add Class
+                    </button>
+                </section>
+
+                <!-- RIGHT SIDE: PREFERENCES -->
+                <section class="panel">
+                    <h2>Preferences</h2>
+
+                    <!-- TAGS -->
+                    <!-- TAGS -->
+                    <div class="preference-section">
+                        <label for="tag-input">Tags</label>
+
+                        <div class="input-group">
+
+                            <select id="tag-input">
+                                <option value="">Select a tag</option>
+                                <option value="AMAZING LECTURES">Amazing Lectures</option>
+                                <option value="EXTRA CREDIT">Extra Credit</option>
+                                <option value="GIVES GOOD FEEDBACK">Gives Good Feedback</option>
+                                <option value="ACCESSIBLE OUTSIDE CLASS">Accessible Outside Class</option>
+                                <option value="CARING">Caring</option>
+                                <option value="HILARIOUS">Hilarious</option>
+                                <option value="INSPIRATIONAL">Inspirational</option>
+                                <option value="CLEAR GRADING CRITERIA">Clear Grading Criteria</option>
+                                <option value="RESPECTED">Respected</option>
+                                <option value="GRADED BY FEW THINGS">Graded By Few Things</option>
+                                <option value="LOTS OF HOMEWORK">Lots of Homework</option>
+                                <option value="GROUP PROJECTS">Group Projects</option>
+                                <option value="TEST HEAVY">Test Heavy</option>
+                                <option value="PARTICIPATION MATTERS">Participation Matters</option>
+                                <option value="ONLINE SAVVY">Online Savvy</option>
+                            </select>
+
+                            <button type="button" onclick="addTag()">+</button>
+
+                        </div>
+
+                        <div id="tags-list" class="item-list"></div>
+                    </div>
+                    <!-- TIME BLOCKS -->
+                    <div class="preference-section">
+                        <label>Time Blocks</label>
+
+                        <div class="input-group">
+                            <input type="text"
+                                   id="time-input"
+                                   placeholder="e.g. Monday 11:15-13:30">
+
+                            <button type="button"
+                                    onclick="addTimeBlock()">
+                                +
+                            </button>
+                        </div>
+
+                        <div id="time-list"
+                             class="item-list"></div>
+                    </div>
+
+                    <!-- MAX SCHEDULES -->
+                    <div class="preference-section">
+                        <label for="max-schedules">
+                            Maximum Number of Schedules
+                        </label>
+
+                        <select name="max_schedules"
+                                id="max-schedules">
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4" selected>4</option>
+                        </select>
+                    </div>
+
+                </section>
+
+            </div>
+
+            <!-- SUBMIT -->
+            <div class="submit-container">
+                <button type="submit"
+                        class="submit-btn">
+                    Generate Schedule
+                </button>
+            </div>
+
+        </form>
+    </main>
+
+    <script>
+        const MAX_CLASSES = 8;
+
+        function updateClassCount() {
+            const count = document.querySelectorAll(
+                ".class-row"
+            ).length;
+
+            document.getElementById(
+                "class-count"
+            ).textContent = count + " / 8 Classes";
+
+            document.getElementById(
+                "add-class-btn"
+            ).disabled = count >= MAX_CLASSES;
+        }
+
+        function addClass() {
+            const container = document.getElementById(
+                "classes-container"
+            );
+
+            if (container.children.length >= MAX_CLASSES) {
+                return;
+            }
+
+            const row = document.createElement("div");
+            row.className = "class-row";
+
+            row.innerHTML = `
+                <div class="field">
+                    <label>Subject</label>
+                    <input type="text"
+                           name="subject"
+                           placeholder="e.g. CS"
+                           required>
+                </div>
+
+                <div class="field">
+                    <label>Class Number</label>
+                    <input type="text"
+                           name="class_number"
+                           placeholder="e.g. 46A"
+                           required>
+                </div>
+
+                <button type="button"
+                        class="remove-btn"
+                        onclick="removeClass(this)">
+                    Delete
+                </button>
+            `;
+
+            container.appendChild(row);
+            updateClassCount();
+        }
+
+        function removeClass(button) {
+            const rows = document.querySelectorAll(
+                ".class-row"
+            );
+
+            if (rows.length <= 1) {
+                alert("You must have at least one class.");
+                return;
+            }
+
+            button.closest(".class-row").remove();
+            updateClassCount();
+        }
+
+        function addItem(inputId, listId, fieldName) {
+            const input = document.getElementById(inputId);
+            const value = input.value.trim();
+
+            if (!value) {
+                return;
+            }
+
+            const list = document.getElementById(listId);
+
+            const item = document.createElement("div");
+            item.className = "item";
+
+            const label = document.createElement("span");
+            label.textContent = value;
+
+            const hidden = document.createElement("input");
+            hidden.type = "hidden";
+            hidden.name = fieldName;
+            hidden.value = value;
+
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.textContent = "×";
+            remove.onclick = function() {
+                item.remove();
+            };
+
+            item.appendChild(label);
+            item.appendChild(hidden);
+            item.appendChild(remove);
+
+            list.appendChild(item);
+            input.value = "";
+        }
+
+        function addTag() {
+            addItem("tag-input", "tags-list", "tags");
+        }
+
+        function addTimeBlock() {
+            addItem("time-input", "time-list", "time_blocks");
+        }
+
+        document.querySelector("form").addEventListener("submit", function() {
+            addTag();
+            addTimeBlock();
+        });
+
+        updateClassCount();
+    </script>
+
+</body>
+</html>

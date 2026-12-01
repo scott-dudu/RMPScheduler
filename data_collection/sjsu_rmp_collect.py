@@ -55,6 +55,16 @@ class Collector:
     __SJSU_URL = 'https://www.sjsu.edu'
     __SEM_PATH = '/classes/schedules/index.php'
     __SJSU_RMP_URL = 'https://www.ratemyprofessors.com/search/professors/881?q='
+
+    __UNKNOWN_PROFESSORS = {
+        "staff",
+        "tba",
+        "tbd",
+        "unknown",
+        "to be announced",
+        "to be determined",
+        ""
+    }
     
     def __init__(self):
         self.__professors = {}
@@ -322,6 +332,7 @@ class Collector:
                 class_time=class_time,
                 professors=professors
             )
+
             sections.append(section)
 
         return sections
@@ -344,6 +355,8 @@ class Collector:
         # To keep track of courses
         courses_not_found = []
         courses_found = {}
+
+        header = self._parse_header(url)
 
         # Start playwright
         with sync_playwright() as playwright:
@@ -389,6 +402,22 @@ class Collector:
                             course_tag = soup.find("tr")
 
                             if course_tag is not None:
+
+                                cells = course_tag.find_all("td")
+
+                                if not cells:
+                                    continue
+
+                                actual_course = cells[0].get_text(" ", strip=True)
+
+                                actual_course = actual_course.split("(")[0]
+
+                                actual_course = " ".join(actual_course.upper().split())
+                                requested_course = " ".join(str(course).upper().split())
+
+                                if actual_course != requested_course:
+                                    continue
+
                                 tags.append(course_tag)
 
                         # Check if there are more pages
@@ -542,6 +571,11 @@ class Collector:
                     page.goto(professor_url)
 
                     prof_obj = self.__professors.get(prof_name)
+
+                    # Skip unassigned professors.
+                    if prof_name.strip().lower() in self.__UNKNOWN_PROFESSORS:
+                        prof_obj.rating = None
+                        continue
 
                     # Find the card of the professor on RMP
                     card = page.locator('a[href^="/professor/"]').first

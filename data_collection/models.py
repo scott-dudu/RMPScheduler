@@ -25,8 +25,10 @@ class Day(Enum):
 class ClassMode(Enum):
     IN_PERSON = "in person"
     ONLINE = "online"
+    FULLY_ONLINE = "fully online"
     HYBRID = "hybrid"
     TBA = 'tba'
+
 
 
 @dataclass(frozen=True)

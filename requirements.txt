@@ -6,5 +6,8 @@ requests==2.34.0
 beautifulsoup4==4.12.2
 playwright==1.64.1
 
+# For application
+flask==3.1.3
+
 # Install playwright dependencies after packages:
 # playwright install --with-deps

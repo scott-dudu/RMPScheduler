@@ -34,3 +34,87 @@ RMPScheduler@SJSU is a website that takes the user's preferred classes for next 
 - Find the highest rated professor of all the given professors, choose the class time with the least interferences with other classes.
 - If the user requested multiple schedules, start with a different class.
 - Redirect to another page, and display the schedules as lists. Provide a small description of each professor and how many reviews they have.
+
+## Installation and Setup
+ 
+### 1. Clone the repository
+ 
+```bash
+git clone https://github.com/scott-dudu/RMPScheduler.git
+cd RMPScheduler
+```
+ 
+### 2. Install dependencies
+ 
+Install everything from `requirements.txt`:
+ 
+```bash
+pip install -r requirements.txt
+```
+ 
+Or install each package individually:
+ 
+```bash
+pip install flask
+pip install requests
+pip install beautifulsoup4
+pip install playwright
+```
+ 
+Then install the browsers and system dependencies that Playwright needs:
+ 
+```bash
+playwright install --with-deps
+```
+ 
+### 3. Run the program
+ 
+```bash
+python -m flask --app main run
+```
+ 
+Open the local link shown in the terminal (by default, http://127.0.0.1:5000).
+ 
+## Usage
+ 
+### 1. Choose a semester
+ 
+Select the semester to generate schedules for from the drop-down menu, then click **Submit**.
+ 
+<img src="images/choose_sem.png" alt="Screenshot showing how to choose a semester">
+ 
+### 2. Enter your preferences
+ 
+| Input | How to enter it |
+| --- | --- |
+| **Classes** | Subject acronym (e.g. `CS`, `PHIL`) and class code (e.g. `122`, `46A`). Not case-sensitive. |
+| **Tags** | Select a tag from the drop-down menu and click **+** to add it. Click **x** to remove it. |
+| **Unavailable times** | Use 24-hour time in the format `Day HH:MM-HH:MM` and click **+** to add it. Click **x** to remove it. |
+| **Number of schedules** | Select from 1 to 4 in the drop-down menu. |
+ 
+When you're ready, click **Generate Schedule**.
+ 
+<img src="images/input_info.png" alt="Screenshot showing example classes and time blocks">
+ 
+### 3. View your schedules
+ 
+Generation takes a few seconds. The results page lists each recommended schedule, including the following for every class:
+ 
+- Section
+- Time
+- Mode
+- Professor
+- Professor statistics
+ 
+<img src="images/results.png" alt="Screenshot showing page of listed schedules, professors, and statistics">
+ 
+## Troubleshooting
+ 
+An error page appears if:
+ 
+- No classes are found
+- A time block is entered in the wrong format
+- No schedule can be built from the listed classes and time blocks
+ 
+<img src="images/error.png" alt="Screenshot showing page with error">
+ 

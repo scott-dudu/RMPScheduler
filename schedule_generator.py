@@ -1,6 +1,9 @@
 
 from data_collection import TimeBlock, Day
 
+class ScheduleConflictError(Exception):
+    pass
+
 
 def get_section_score(section, preferred_tags):
 
@@ -116,6 +119,11 @@ def same_professor(lecture, lab):
         for professor in lab.professors
     } - unknown_names
 
+    # Allow labs with unassigned professors.
+    if not lab_professors:
+        return True
+
+    # Otherwise, require a matching professor.
     return bool(
         lecture_professors.intersection(lab_professors)
     )
@@ -194,15 +202,23 @@ def generate_schedules(response, preferred_tags, max_schedules):
     best_schedules = []
     ranked_sections = {}
     seen_schedules = set()
+    conflicting_courses = set()
 
     # Calculate each combination's score once.
     for course in courses:
 
         ranked_sections[course] = []
 
-        for combination in get_section_combinations(
+        combinations = get_section_combinations(
             response.results[course]
-        ):
+        )
+
+        if not combinations:
+            raise ScheduleConflictError(
+                f"{course} has no compatible lecture-lab combinations."
+            )
+
+        for combination in combinations:
 
             score = get_section_score(
                 combination[0],
@@ -233,7 +249,10 @@ def generate_schedules(response, preferred_tags, max_schedules):
             )
 
         if not ranked_sections[course]:
-            return []
+            raise ScheduleConflictError(
+                f"All available section combinations for {course} "
+                "conflict with your blocked times."
+            )
 
         ranked_sections[course].sort(
             key=lambda item: item[1],
@@ -335,6 +354,21 @@ def generate_schedules(response, preferred_tags, max_schedules):
             )
 
             if conflict:
+                for existing_course, existing_combination in current_schedule.items():
+
+                    if any(
+                        sections_overlap(existing_section, new_section)
+                        for existing_section in existing_combination
+                        for new_section in combination
+                    ):
+
+                        pair = tuple(sorted([
+                            str(existing_course),
+                            str(course)
+                        ]))
+
+                        conflicting_courses.add(pair)
+
                 continue
 
             current_schedule[course] = combination
@@ -350,5 +384,19 @@ def generate_schedules(response, preferred_tags, max_schedules):
             del current_schedule[course]
 
     backtrack(0, {}, [], 0, 0)
+
+    if not best_schedules and conflicting_courses:
+
+        conflict_details = "\n".join(
+            f"{course1} and {course2}"
+            for course1, course2 in sorted(conflicting_courses)
+        )
+
+        raise ScheduleConflictError(
+            "No valid schedules could be generated.\n\n"
+            "Conflicting course combinations encountered:\n"
+            f"{conflict_details}\n\n"
+            "Try changing your courses or removing time blocks."
+        )
 
     return best_schedules

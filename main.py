@@ -1,5 +1,7 @@
 
-from flask import Flask, render_template, request, redirect, url_for
+from flask import Flask, render_template, request, redirect, url_for, session
+
+import os
 
 from types import SimpleNamespace
 from dataclasses import dataclass
@@ -16,7 +18,7 @@ from data_collection import (
     SectionsNotFoundError
 )
 
-from schedule_generator import generate_schedules
+from schedule_generator import generate_schedules, ScheduleConflictError
 
 from playwright.sync_api import (
     Error as PlaywrightError,
@@ -26,6 +28,10 @@ from playwright.sync_api import (
 import requests
 
 app = Flask(__name__)
+
+app.secret_key = os.environ.get(
+    "FLASK_SECRET_KEY"
+) or os.urandom(32)
 
 
 @app.route("/")
@@ -44,11 +50,25 @@ def scheduler():
 
 @app.route("/show_scheduler")
 def show_scheduler():
+
     semester = request.args.get("semester")
+
+    previous_data = {}
+
+    if request.args.get("restore") == "1":
+
+        previous_data = session.get(
+            "last_schedule", {}
+        )
+
+        semester = previous_data.get(
+            "semester", semester
+        )
 
     return render_template(
         "scheduler.html",
-        semester=semester
+        semester=semester,
+        previous_data=previous_data
     )
 
 
@@ -104,6 +124,17 @@ def generate_schedule():
 
     tags = request.form.getlist("tags")
     time_blocks = request.form.getlist("time_blocks")
+
+    session["last_schedule"] = {
+        "semester": semester,
+        "subjects": subjects,
+        "class_numbers": class_numbers,
+        "tags": tags,
+        "time_blocks": time_blocks,
+        "max_schedules": request.form.get(
+            "max_schedules", "4"
+        )
+    }
 
     # Normalize tags and remove duplicates.
     tags = list(dict.fromkeys(
@@ -250,6 +281,13 @@ def generate_schedule():
             time_blocks=time_blocks,
             max_schedules=max_schedules,
             schedules=schedules
+        )
+    
+    except ScheduleConflictError as error:
+        return display_error(
+            semester,
+            str(error),
+            422
         )
 
     # Semester does not exist or has not been published.

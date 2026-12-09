@@ -50,6 +50,7 @@ class Headers(Enum):
     DAYS = 'Days'
     TIME = 'Time'
     INSTRUCTOR = 'Instructor'
+    TYPE = 'Type'
 
 class Collector:
     __SJSU_URL = 'https://www.sjsu.edu'
@@ -333,6 +334,8 @@ class Collector:
                 professors=professors
             )
 
+            section.section_type = course_data[header[Headers.TYPE.value]].get_text(strip=True).upper()
+
             sections.append(section)
 
         return sections
@@ -405,6 +408,12 @@ class Collector:
 
                                 cells = course_tag.find_all("td")
 
+                                print("Requested course:", str(course))
+
+                                for index, cell in enumerate(cells):
+                                    print(index, repr(cell.get_text(" ", strip=True)))
+
+                                
                                 if not cells:
                                     continue
 
@@ -436,7 +445,7 @@ class Collector:
                                 return row && row.innerText !== old_text;
                             }
                             """,
-                            previous_first_row,
+                            arg=previous_first_row,
                         )
 
                     if course_not_found or not tags:

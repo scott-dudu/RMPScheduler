@@ -1,6 +1,9 @@
 
 from flask import Flask, render_template, request, redirect, url_for
 
+from types import SimpleNamespace
+from dataclasses import dataclass
+
 from data_collection import (
     Collector,
     Course,
@@ -82,6 +85,14 @@ def display_error(semester, message, status_code=400):
         error=message
     ), status_code
 
+
+@dataclass(frozen=True)
+class DisplayCourse:
+    course_dept: str
+    course_num: str
+
+    def __str__(self):
+        return f"{self.course_dept} {self.course_num}"
 
 @app.route("/generate-schedule", methods=["POST"])
 def generate_schedule():
@@ -178,8 +189,20 @@ def generate_schedule():
         # Retrieve class sections and professor data.
         collector = Collector()
 
+        collection_request = Request(
+    semester=semester_enum,
+    year=year,
+    courses=courses,
+    timeblocks=[]
+)
+
         response = collector.get_professor_data(
-            schedule_request
+            collection_request
+        )
+
+        response = type(response)(
+            request=schedule_request,
+            results=response.results
         )
 
         # Generate schedules.
@@ -196,6 +219,28 @@ def generate_schedule():
                 "Try removing time blocks or changing courses.",
                 422
             )
+        
+        for schedule in schedules:
+
+            formatted_sections = {}
+
+            for course, combination in schedule["sections"].items():
+
+                for section in combination:
+
+                    display_number = course.course_num
+
+                    if len(combination) > 1:
+                        display_number += f" ({section.section_type})"
+
+                    display_course = DisplayCourse(
+                        course_dept=course.course_dept,
+                        course_num=display_number
+                    )
+
+                    formatted_sections[display_course] = section
+
+            schedule["sections"] = formatted_sections
 
         return render_template(
             "results.html",

@@ -94,6 +94,65 @@ def sections_overlap(section1, section2):
 
     return False
 
+def same_professor(lecture, lab):
+
+    unknown_names = {
+        "staff",
+        "tba",
+        "tbd",
+        "unknown",
+        "to be announced",
+        "to be determined",
+        ""
+    }
+
+    lecture_professors = {
+        " ".join(professor.name.lower().split())
+        for professor in lecture.professors
+    } - unknown_names
+
+    lab_professors = {
+        " ".join(professor.name.lower().split())
+        for professor in lab.professors
+    } - unknown_names
+
+    return bool(
+        lecture_professors.intersection(lab_professors)
+    )
+
+def get_section_combinations(sections):
+
+    lectures = [
+        section for section in sections
+        if section.section_type == "LEC"
+    ]
+
+    labs = [
+        section for section in sections
+        if section.section_type == "LAB"
+    ]
+
+    # Course does not require a separate lab.
+    if not labs:
+        return [[section] for section in sections]
+
+    combinations = []
+
+    for lecture in lectures:
+        for lab in labs:
+
+            # Lecture and lab must have the same professor.
+            if not same_professor(lecture, lab):
+                continue
+
+            # Lecture and lab must not overlap.
+            if sections_overlap(lecture, lab):
+                continue
+
+            combinations.append([lecture, lab])
+
+    return combinations
+
 
 def generate_schedules(response, preferred_tags, max_schedules):
 
@@ -134,22 +193,28 @@ def generate_schedules(response, preferred_tags, max_schedules):
 
     best_schedules = []
     ranked_sections = {}
+    seen_schedules = set()
 
-    # Calculate each section's score once.
+    # Calculate each combination's score once.
     for course in courses:
 
         ranked_sections[course] = []
 
-        for section in response.results[course]:
+        for combination in get_section_combinations(
+            response.results[course]
+        ):
 
             score = get_section_score(
-                section,
+                combination[0],
                 preferred_tags
             )
 
-            blocks = get_meeting_blocks(section)
+            blocks = []
 
-            # Check blocked times again for safety.
+            for section in combination:
+                blocks.extend(get_meeting_blocks(section))
+
+            # Check blocked times.
             violates_timeblock = any(
                 blocked.overlap(
                     meeting.day,
@@ -164,7 +229,7 @@ def generate_schedules(response, preferred_tags, max_schedules):
                 continue
 
             ranked_sections[course].append(
-                (section, score, blocks)
+                (combination, score, blocks)
             )
 
         if not ranked_sections[course]:
@@ -186,6 +251,19 @@ def generate_schedules(response, preferred_tags, max_schedules):
             best_score[0] + remaining_scores[index + 1][0],
             best_score[1] + remaining_scores[index + 1][1]
         )
+
+    def get_schedule_key(schedule):
+
+        return tuple(sorted(
+            (
+                course.course_dept,
+                course.course_num,
+                section.section_type,
+                section.section_num
+            )
+            for course, combination in schedule.items()
+            for section in combination
+        ))
 
     def backtrack(index, current_schedule,
                   current_blocks, tag_score, quality_score):
@@ -214,6 +292,12 @@ def generate_schedules(response, preferred_tags, max_schedules):
 
         # All courses have been scheduled.
         if index == len(courses):
+            schedule_key = get_schedule_key(current_schedule)
+
+            if schedule_key in seen_schedules:
+                return
+
+            seen_schedules.add(schedule_key)
 
             schedule = {
                 "sections": current_schedule.copy(),
@@ -238,7 +322,7 @@ def generate_schedules(response, preferred_tags, max_schedules):
 
         course = courses[index]
 
-        for section, score, blocks in ranked_sections[course]:
+        for combination, score, blocks in ranked_sections[course]:
 
             conflict = any(
                 existing.overlap(
@@ -253,7 +337,7 @@ def generate_schedules(response, preferred_tags, max_schedules):
             if conflict:
                 continue
 
-            current_schedule[course] = section
+            current_schedule[course] = combination
 
             backtrack(
                 index + 1,
@@ -268,66 +352,3 @@ def generate_schedules(response, preferred_tags, max_schedules):
     backtrack(0, {}, [], 0, 0)
 
     return best_schedules
-
-def same_professor(lecture, lab):
-
-    unknown_names = {"staff", "tba", "tbd", "unknown", ""}
-
-    lecture_professors = {
-        professor.name.strip().lower()
-        for professor in lecture.professors
-    } - unknown_names
-
-    lab_professors = {
-        professor.name.strip().lower()
-        for professor in lab.professors
-    } - unknown_names
-
-    return bool(
-        lecture_professors.intersection(lab_professors)
-    )
-
-def get_section_combinations(sections):
-
-    lectures = [
-        section for section in sections
-        if section.section_type == "LEC"
-    ]
-
-    labs = [
-        section for section in sections
-        if section.section_type == "LAB"
-    ]
-
-    # Courses without labs.
-    if not labs:
-        return [[section] for section in sections]
-
-    combinations = []
-
-    for lecture in lectures:
-        for lab in labs:
-
-            if not same_professor(lecture, lab):
-                continue
-
-            lecture_blocks = get_meeting_blocks(lecture)
-            lab_blocks = get_meeting_blocks(lab)
-
-            conflict = any(
-                lecture_block.overlap(
-                    lab_block.day,
-                    lab_block.start_time,
-                    lab_block.end_time
-                )
-                for lecture_block in lecture_blocks
-                for lab_block in lab_blocks
-            )
-
-            if conflict:
-                continue
-
-            combinations.append([lecture, lab])
-
-    return combinations
-

@@ -353,6 +353,10 @@
     <script>
         const MAX_CLASSES = 8;
 
+        const previousData = JSON.parse(
+            '{{ previous_data | default({}) | tojson }}'
+        );
+
         function updateClassCount() {
             const count = document.querySelectorAll(
                 ".class-row"
@@ -465,10 +469,69 @@
             addItem("time-input", "time-list", "time_blocks");
         }
 
+        function restorePreviousData() {
+
+            const subjects = previousData.subjects || [];
+            const classNumbers = previousData.class_numbers || [];
+
+            // Restore classes.
+            for (let i = 0; i < Math.min(subjects.length, MAX_CLASSES); i++) {
+
+                if (i > 0) {
+                    addClass();
+                }
+
+                const rows = document.querySelectorAll(".class-row");
+
+                rows[i].querySelector(
+                    'input[name="subject"]'
+                ).value = subjects[i];
+
+                rows[i].querySelector(
+                    'input[name="class_number"]'
+                ).value = classNumbers[i] || "";
+            }
+
+            // Restore preferred tags.
+            for (const tag of previousData.tags || []) {
+
+                document.getElementById(
+                    "tag-input"
+                ).value = tag;
+
+                addTag();
+            }
+
+            // Restore blocked times.
+            for (const block of previousData.time_blocks || []) {
+
+                document.getElementById(
+                    "time-input"
+                ).value = block;
+
+                addTimeBlock();
+            }
+
+            // Restore maximum number of schedules.
+            const maxSchedules = String(
+                previousData.max_schedules || "4"
+            );
+
+            if (["1", "2", "3", "4"].includes(maxSchedules)) {
+                document.getElementById(
+                    "max-schedules"
+                ).value = maxSchedules;
+            }
+
+            updateClassCount();
+        }
+
         document.querySelector("form").addEventListener("submit", function() {
             addTag();
             addTimeBlock();
         });
+
+        restorePreviousData();
 
         updateClassCount();
     </script>

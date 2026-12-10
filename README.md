@@ -82,7 +82,10 @@ playwright install --with-deps
 python -m flask --app main run
 ```
  
-Open the local link shown in the terminal (by default, http://127.0.0.1:5001).
+Open the local link shown in the terminal (by default, http://127.0.0.1:5000). If port 5000 is already in use, use another port.
+```bash
+python -m flask --app main run --port=5001
+```
  
 ## Usage
  

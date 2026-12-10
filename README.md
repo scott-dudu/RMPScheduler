@@ -43,8 +43,17 @@ RMPScheduler@SJSU is a website that takes the user's preferred classes for next 
 git clone https://github.com/scott-dudu/RMPScheduler.git
 cd RMPScheduler
 ```
+
+### 2. Create environment and activate it (we used conda)
+
+```bash
+conda create --name RMPScheduler
+```
+```bash
+conda activate RMPScheduler
+```
  
-### 2. Install dependencies
+### 3. Install dependencies
  
 Install everything from `requirements.txt`:
  

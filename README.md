@@ -79,7 +79,7 @@ Open the local link shown in the terminal (by default, http://127.0.0.1:5000).
  
 ### 1. Choose a semester
  
-Select the semester to generate schedules for from the drop-down menu, then click **Submit**.
+Select the semester to generate schedules for from the drop-down menu, then click **Submit**.  (For testing purposes, Spring is recommended since it has more courses)
  
 <img src="images/choose_sem.png" alt="Screenshot showing how to choose a semester">
  
